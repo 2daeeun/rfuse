@@ -1,0 +1,46 @@
+cd linux
+
+# (깨끗이) 초기화
+make mrproper
+
+# 현재 실행 중 커널 설정을 베이스로
+cp /boot/config-$(uname -r) .config 2>/dev/null || true
+
+# FUSE는 반드시 모듈로
+./scripts/config --module CONFIG_FUSE_FS
+
+# 우분투 전용 인증서 경로 제거(빌드 오류 방지)
+# ./scripts/config --set-str CONFIG_SYSTEM_TRUSTED_KEYS ""
+# ./scripts/config --set-str CONFIG_SYSTEM_REVOCATION_KEYS ""
+
+# x32 ABI는 보통 툴체인 미지원이므로 끄기(오류 방지) (일단 적용 안하고 했는데... 적용해보았을 때 설치되는지 다시 확인해보기)
+# ./scripts/config --disable CONFIG_X86_X32
+
+# (선택) Secure Boot 미사용 시 모듈 서명 비활성화로 단순화
+# 사용 중이면 이 두 줄은 생략하세요.
+./scripts/config --disable CONFIG_MODULE_SIG_ALL
+./scripts/config --disable CONFIG_MODULE_SIG
+
+# (선택) 안드로이드 바인더/ashmem 경고가 뜬다면 끄기
+./scripts/config --disable CONFIG_ANDROID_BINDER_IPC
+./scripts/config --disable CONFIG_ANDROID_BINDERFS
+./scripts/config --disable CONFIG_ASHMEM
+
+# (선택) 커널 표시 이름(suffix) 지정: uname -r에 붙음
+# 결과 예: 5.15.0-rfuse
+./scripts/config --set-str CONFIG_LOCALVERSION "-rfuse"
+
+# 의존/기본값 정리
+yes "" | make olddefconfig
+
+# 확인
+grep ^CONFIG_FUSE_FS .config             # => CONFIG_FUSE_FS=m
+make kernelrelease                       # => 최종 커널 이름 확인
+
+
+
+
+
+
+
+sudo apt install -y zstd
